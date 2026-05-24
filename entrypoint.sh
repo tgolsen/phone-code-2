@@ -102,6 +102,11 @@ AUTHJSON
 EOFCFG
     "
 
+    # Start opencode headless server on localhost:3000
+    echo "Starting opencode server on 127.0.0.1:3000..."
+    su - phonecoder -c "cd /workspace/$PROJECT && opencode serve --port 3000 --hostname 127.0.0.1 &" &
+    echo "  opencode server PID: $!"
+
     # Launch watchdog in background (save every 5 min, auto-stop after 15 min idle)
     cat > /home/phonecoder/watchdog.sh << 'WATCHDOG'
 #!/bin/bash
@@ -159,9 +164,8 @@ Project: $PROJECT
 Branch:  $BRANCH_NAME
 Repo:    /workspace/$PROJECT
 
-OpenCode starts automatically on login.
-Auto-push is running every 5 minutes.
-Session auto-stops after 15 min idle.
+Web interface:  http://localhost:3000
+Auto-push every 5 min. Session auto-stops after 15 min idle.
 MOTD
 else
     cat > /etc/motd << MOTD
@@ -188,7 +192,8 @@ cat /etc/motd
 PROJECT=$(cat /home/phonecoder/.phone-project 2>/dev/null || echo '')
 if [ -n "$PROJECT" ] && [ -d "/workspace/$PROJECT" ]; then
     cd "/workspace/$PROJECT"
-    exec opencode
+    echo "opencode server running on http://localhost:3000"
+    echo "Open that URL in your browser after setting up port forwarding."
 else
     cd /workspace
     echo ""
