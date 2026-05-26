@@ -105,7 +105,7 @@ EOFCFG
     # Generate password and start opencode headless server on 0.0.0.0:9378
     WEB_PASSWORD=$(openssl rand -hex 16 2>/dev/null || cat /proc/sys/kernel/random/uuid 2>/dev/null | tr -d - || echo "phone-code-$(date +%s)")
     echo "Starting opencode server on port 9378..."
-    su - phonecoder -c "cd /workspace/$PROJECT && OPENCODE_SERVER_PASSWORD='$WEB_PASSWORD' /usr/local/bin/opencode serve --port 9378 --hostname 0.0.0.0 &" &
+    su - phonecoder -c "cd /workspace/$PROJECT && DEEPSEEK_API_KEY='$DEEPSEEK_API_KEY' OPENCODE_SERVER_PASSWORD='$WEB_PASSWORD' /usr/local/bin/opencode serve --port 9378 --hostname 0.0.0.0 &" &
     echo "  server URL: http://PUBLIC_IP:9378 (password: $WEB_PASSWORD)"
 
     # Launch watchdog in background (save every 5 min, auto-stop after 15 min idle)
