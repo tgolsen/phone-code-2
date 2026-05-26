@@ -44,6 +44,7 @@ COPY opencode.json /home/phonecoder/.opencode/config.json
 RUN chown -R phonecoder:phonecoder /home/phonecoder/.opencode
 
 COPY entrypoint.sh /entrypoint.sh
+COPY proxy.js /usr/local/bin/phone-code-proxy.js
 RUN chmod +x /entrypoint.sh
 
 EXPOSE 2222

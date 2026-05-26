@@ -102,14 +102,16 @@ AUTHJSON
 EOFCFG
     "
 
-    # Generate password and start opencode headless server on 0.0.0.0:9378
+    # Generate password and start opencode headless server (backend only, on localhost)
     WEB_PASSWORD=$(openssl rand -hex 16 2>/dev/null || cat /proc/sys/kernel/random/uuid 2>/dev/null | tr -d - || echo "phone-code-$(date +%s)")
     echo "$WEB_PASSWORD" > /home/phonecoder/.phone-password
     chown phonecoder:phonecoder /home/phonecoder/.phone-password
     chmod 600 /home/phonecoder/.phone-password
-    echo "Starting opencode server on port 9378..."
-    su - phonecoder -c "cd /workspace/$PROJECT && DEEPSEEK_API_KEY='$DEEPSEEK_API_KEY' OPENCODE_SERVER_PASSWORD='$WEB_PASSWORD' /usr/local/bin/opencode serve --port 9378 --hostname 0.0.0.0 &" &
-    echo "  server URL: http://PUBLIC_IP:9378 (password: $WEB_PASSWORD)"
+    echo "Starting opencode backend on 127.0.0.1:9379..."
+    su - phonecoder -c "cd /workspace/$PROJECT && DEEPSEEK_API_KEY='$DEEPSEEK_API_KEY' /usr/local/bin/opencode serve --port 9379 --hostname 127.0.0.1 &" &
+    echo "Starting web proxy on port 9378..."
+    su - phonecoder -c "cd /workspace/$PROJECT && OPENCODE_URL='http://127.0.0.1:9379' OPENCODE_SERVER_PASSWORD='$WEB_PASSWORD' PORT=9378 /usr/local/bin/node /usr/local/bin/phone-code-proxy.js &" &
+    echo "  proxy starting on port 9378 (password: $WEB_PASSWORD)"
 
     # Launch watchdog in background (save every 5 min, auto-stop after 15 min idle)
     cat > /home/phonecoder/watchdog.sh << 'WATCHDOG'
