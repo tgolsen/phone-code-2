@@ -104,8 +104,8 @@ EOFCFG
 
     # Start opencode headless server on localhost:3000
     echo "Starting opencode server on 127.0.0.1:3000..."
-    su - phonecoder -c "cd /workspace/$PROJECT && opencode serve --port 3000 --hostname 127.0.0.1 &" &
-    echo "  opencode server PID: $!"
+    su - phonecoder -c "cd /workspace/$PROJECT && /usr/local/bin/opencode serve --port 9378 --hostname 127.0.0.1 &" &
+    echo "  opencode server starting on 127.0.0.1:9378..."
 
     # Launch watchdog in background (save every 5 min, auto-stop after 15 min idle)
     cat > /home/phonecoder/watchdog.sh << 'WATCHDOG'
@@ -164,7 +164,7 @@ Project: $PROJECT
 Branch:  $BRANCH_NAME
 Repo:    /workspace/$PROJECT
 
-Web interface:  http://localhost:3000
+Web interface:  http://localhost:9378
 Auto-push every 5 min. Session auto-stops after 15 min idle.
 MOTD
 else
