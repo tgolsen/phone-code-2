@@ -104,6 +104,9 @@ EOFCFG
 
     # Generate password and start opencode headless server on 0.0.0.0:9378
     WEB_PASSWORD=$(openssl rand -hex 16 2>/dev/null || cat /proc/sys/kernel/random/uuid 2>/dev/null | tr -d - || echo "phone-code-$(date +%s)")
+    echo "$WEB_PASSWORD" > /home/phonecoder/.phone-password
+    chown phonecoder:phonecoder /home/phonecoder/.phone-password
+    chmod 600 /home/phonecoder/.phone-password
     echo "Starting opencode server on port 9378..."
     su - phonecoder -c "cd /workspace/$PROJECT && DEEPSEEK_API_KEY='$DEEPSEEK_API_KEY' OPENCODE_SERVER_PASSWORD='$WEB_PASSWORD' /usr/local/bin/opencode serve --port 9378 --hostname 0.0.0.0 &" &
     echo "  server URL: http://PUBLIC_IP:9378 (password: $WEB_PASSWORD)"
@@ -165,8 +168,6 @@ Project: $PROJECT
 Branch:  $BRANCH_NAME
 Repo:    /workspace/$PROJECT
 
-Web interface username: opencode
-Web interface password: ${WEB_PASSWORD}
 Auto-push every 5 min. Session auto-stops after 15 min idle.
 MOTD
 else
@@ -192,10 +193,15 @@ if [ -f ~/.bashrc ]; then
 fi
 cat /etc/motd
 PROJECT=$(cat /home/phonecoder/.phone-project 2>/dev/null || echo '')
+PASSWORD=$(cat /home/phonecoder/.phone-password 2>/dev/null || echo '')
+PUBLIC_IP=$(curl -s --connect-timeout 2 http://169.254.170.2/v2/metadata 2>/dev/null | grep -o '"PublicIPv4" *: *"[^"]*"' | cut -d'"' -f4 || echo '')
 if [ -n "$PROJECT" ] && [ -d "/workspace/$PROJECT" ]; then
     cd "/workspace/$PROJECT"
-    echo "Web interface username and password shown in banner above."
-    echo "Open http://<container-ip>:9378 in your browser."
+    if [ -n "$PUBLIC_IP" ] && [ -n "$PASSWORD" ]; then
+        echo ""
+        echo "  OpenCode Web: http://opencode:$PASSWORD@$PUBLIC_IP:9378"
+        echo ""
+    fi
 else
     cd /workspace
     echo ""
