@@ -165,6 +165,7 @@ Project: $PROJECT
 Branch:  $BRANCH_NAME
 Repo:    /workspace/$PROJECT
 
+Web interface username: opencode
 Web interface password: ${WEB_PASSWORD}
 Auto-push every 5 min. Session auto-stops after 15 min idle.
 MOTD
@@ -193,7 +194,7 @@ cat /etc/motd
 PROJECT=$(cat /home/phonecoder/.phone-project 2>/dev/null || echo '')
 if [ -n "$PROJECT" ] && [ -d "/workspace/$PROJECT" ]; then
     cd "/workspace/$PROJECT"
-    echo "Web interface password shown in banner above."
+    echo "Web interface username and password shown in banner above."
     echo "Open http://<container-ip>:9378 in your browser."
 else
     cd /workspace

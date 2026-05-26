@@ -212,7 +212,7 @@ if [ "$RECONNECT" -eq 0 ]; then
     echo "Connecting to $PROJECT on $HOST..."
     echo ""
     echo "  >>> Web interface: http://$HOST:9378 <<<"
-    echo "  >>> Password shown in terminal banner below <<<"
+    echo "  >>> Username: opencode  (password in terminal banner) <<<"
     echo ""
     echo "Sessions stays alive 15 min after disconnect. Reconnect: $0 $PROJECT"
     echo ""
