@@ -168,6 +168,7 @@ Project: $PROJECT
 Branch:  $BRANCH_NAME
 Repo:    /workspace/$PROJECT
 
+Password: ${WEB_PASSWORD}
 Auto-push every 5 min. Session auto-stops after 15 min idle.
 MOTD
 else
@@ -194,7 +195,8 @@ fi
 cat /etc/motd
 PROJECT=$(cat /home/phonecoder/.phone-project 2>/dev/null || echo '')
 PASSWORD=$(cat /home/phonecoder/.phone-password 2>/dev/null || echo '')
-PUBLIC_IP=$(curl -s --connect-timeout 2 http://169.254.170.2/v2/metadata 2>/dev/null | grep -o '"PublicIPv4" *: *"[^"]*"' | cut -d'"' -f4 || echo '')
+PUBLIC_IP=$(/usr/bin/curl -s --connect-timeout 3 http://169.254.170.2/v2/metadata 2>/dev/null | /usr/bin/sed -n 's/.*"PublicIPv4"[[:space:]]*":[[:space:]]*"\([^"]*\)".*/\1/p')
+[ -z "$PUBLIC_IP" ] && PUBLIC_IP=$(/usr/bin/curl -s --connect-timeout 5 ifconfig.me 2>/dev/null)
 if [ -n "$PROJECT" ] && [ -d "/workspace/$PROJECT" ]; then
     cd "/workspace/$PROJECT"
     if [ -n "$PUBLIC_IP" ] && [ -n "$PASSWORD" ]; then
