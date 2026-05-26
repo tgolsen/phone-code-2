@@ -102,10 +102,11 @@ AUTHJSON
 EOFCFG
     "
 
-    # Start opencode headless server on localhost:3000
-    echo "Starting opencode server on 127.0.0.1:3000..."
-    su - phonecoder -c "cd /workspace/$PROJECT && /usr/local/bin/opencode serve --port 9378 --hostname 127.0.0.1 &" &
-    echo "  opencode server starting on 127.0.0.1:9378..."
+    # Generate password and start opencode headless server on 0.0.0.0:9378
+    WEB_PASSWORD=$(openssl rand -hex 16 2>/dev/null || cat /proc/sys/kernel/random/uuid 2>/dev/null | tr -d - || echo "phone-code-$(date +%s)")
+    echo "Starting opencode server on port 9378..."
+    su - phonecoder -c "cd /workspace/$PROJECT && OPENCODE_SERVER_PASSWORD='$WEB_PASSWORD' /usr/local/bin/opencode serve --port 9378 --hostname 0.0.0.0 &" &
+    echo "  server URL: http://PUBLIC_IP:9378 (password: $WEB_PASSWORD)"
 
     # Launch watchdog in background (save every 5 min, auto-stop after 15 min idle)
     cat > /home/phonecoder/watchdog.sh << 'WATCHDOG'
@@ -164,7 +165,7 @@ Project: $PROJECT
 Branch:  $BRANCH_NAME
 Repo:    /workspace/$PROJECT
 
-Web interface:  http://localhost:9378
+Web interface password: ${WEB_PASSWORD}
 Auto-push every 5 min. Session auto-stops after 15 min idle.
 MOTD
 else
@@ -192,8 +193,8 @@ cat /etc/motd
 PROJECT=$(cat /home/phonecoder/.phone-project 2>/dev/null || echo '')
 if [ -n "$PROJECT" ] && [ -d "/workspace/$PROJECT" ]; then
     cd "/workspace/$PROJECT"
-    echo "opencode server running on http://localhost:3000"
-    echo "Open that URL in your browser after setting up port forwarding."
+    echo "Web interface password shown in banner above."
+    echo "Open http://<container-ip>:9378 in your browser."
 else
     cd /workspace
     echo ""

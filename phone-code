@@ -210,18 +210,22 @@ if [ "$RECONNECT" -eq 0 ]; then
 
     echo ""
     echo "Connecting to $PROJECT on $HOST..."
-    echo "Web interface: http://localhost:9378 (open in browser after connecting)"
+    echo ""
+    echo "  >>> Web interface: http://$HOST:9378 <<<"
+    echo "  >>> Password shown in terminal banner below <<<"
+    echo ""
     echo "Sessions stays alive 15 min after disconnect. Reconnect: $0 $PROJECT"
     echo ""
 else
     echo ""
-    echo "Web interface: http://localhost:9378 (open in browser after connecting)"
+    echo "  >>> Web interface: http://$HOST:9378 <<<"
+    echo ""
     echo "Session stays alive 15 min after disconnect. Reconnect: $0 $PROJECT"
     echo ""
 fi
 
-# SSH into the container with port forwarding for the web interface
-ssh -t -L 9378:127.0.0.1:9378 -i $SAVED_KEY -p 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=10 -o IdentitiesOnly=yes -o PasswordAuthentication=no phonecoder@"$HOST" || true
+# SSH into the container
+ssh -t -i $SAVED_KEY -p 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=10 -o IdentitiesOnly=yes -o PasswordAuthentication=no phonecoder@"$HOST" || true
 
 # Session kept alive — do NOT call DELETE
 echo ""

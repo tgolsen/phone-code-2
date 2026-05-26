@@ -159,6 +159,14 @@ resource "aws_security_group" "session" {
     cidr_blocks = ["0.0.0.0/0"]
   }
 
+  ingress {
+    description = "opencode web interface"
+    from_port   = 9378
+    to_port     = 9378
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
   egress {
     from_port   = 0
     to_port     = 0
@@ -189,6 +197,10 @@ resource "aws_ecs_task_definition" "session" {
     portMappings = [{
       containerPort = 2222
       hostPort      = 2222
+      protocol      = "tcp"
+    },{
+      containerPort = 9378
+      hostPort      = 9378
       protocol      = "tcp"
     }]
     logConfiguration = {
