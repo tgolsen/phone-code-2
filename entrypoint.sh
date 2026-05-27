@@ -110,7 +110,7 @@ EOFCFG
     echo "Starting opencode backend on 127.0.0.1:9379..."
     su - phonecoder -c "cd /workspace/$PROJECT && DEEPSEEK_API_KEY='$DEEPSEEK_API_KEY' /usr/local/bin/opencode serve --port 9379 --hostname 127.0.0.1 &" &
     echo "Starting web proxy on port 9378..."
-    su - phonecoder -c "cd /workspace/$PROJECT && OPENCODE_URL='http://127.0.0.1:9379' OPENCODE_SERVER_PASSWORD='$WEB_PASSWORD' PORT=9378 /usr/local/bin/node /usr/local/bin/phone-code-proxy.js &" &
+    su - phonecoder -c "cd /workspace/$PROJECT && DEEPSEEK_API_KEY='$DEEPSEEK_API_KEY' OPENCODE_URL='http://127.0.0.1:9379' OPENCODE_SERVER_PASSWORD='$WEB_PASSWORD' PORT=9378 /usr/local/bin/node /usr/local/bin/phone-code-proxy.js &" &
     echo "  proxy starting on port 9378 (password: $WEB_PASSWORD)"
 
     # Launch watchdog in background (save every 5 min, auto-stop after 15 min idle)

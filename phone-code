@@ -227,25 +227,21 @@ fi
 
 # Open browser (background) then connect via SSH
 open_browser() {
-    sleep 5
+    sleep 8
     HOST=$1
     KEY=$2
 
-    # Fetch password from container
-    PASS=$(ssh -i "$KEY" -p 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=10 -o IdentitiesOnly=yes -o PasswordAuthentication=no phonecoder@"$HOST" "cat /home/phonecoder/.phone-password 2>/dev/null" 2>/dev/null)
+    # Fetch password from container (retry up to 3 times)
+    for i in 1 2 3; do
+        PASS=$(ssh -i "$KEY" -p 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=15 -o IdentitiesOnly=yes -o PasswordAuthentication=no -o LogLevel=QUIET phonecoder@"$HOST" "cat /home/phonecoder/.phone-password 2>/dev/null" 2>/dev/null)
+        [ -n "$PASS" ] && break
+        sleep 3
+    done
 
-    # Copy to clipboard
-    if [ -n "$PASS" ]; then
-        if command -v termux-clipboard-set >/dev/null 2>&1; then
-            printf '%s' "$PASS" | termux-clipboard-set
-            echo "[clipboard] Password copied."
-        elif command -v pbcopy >/dev/null 2>&1; then
-            printf '%s' "$PASS" | pbcopy
-            echo "[clipboard] Password copied."
-        fi
+    if [ -n "$PASS" ] && command -v termux-clipboard-set >/dev/null 2>&1; then
+        printf '%s' "$PASS" | termux-clipboard-set
     fi
 
-    # Open browser
     if command -v termux-open-url >/dev/null 2>&1; then
         termux-open-url "http://$HOST:9378"
     elif command -v open >/dev/null 2>&1; then
