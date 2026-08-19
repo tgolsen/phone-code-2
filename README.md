@@ -100,8 +100,11 @@ The script:
 Bash-based CLI project — no Makefile, package.json, or build system.
 
 ```bash
-# Test
+# Test (includes onboarding suite: Validation #1)
 ./test.sh
+
+# Onboarding test alone (fresh device < 10 min)
+./test-onboarding.sh
 
 # Lint
 shellcheck *.sh

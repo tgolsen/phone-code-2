@@ -77,6 +77,17 @@ else
     fail "Usage message displayed" "no Usage: in output"
 fi
 
+# ── Onboarding suite (Validation #1: fresh device < 10 min) ──
+
+if [ -x "./test-onboarding.sh" ]; then
+    echo ""
+    if ./test-onboarding.sh; then
+        pass "Onboarding suite passed"
+    else
+        fail "Onboarding suite" "see output above"
+    fi
+fi
+
 # ── Summary ──────────────────────────────────────────────────
 
 echo ""
