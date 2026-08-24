@@ -35,13 +35,14 @@ fi
 
 if [ "$1" = "--stop" ]; then
     CONFIG_FILE="${PHONE_CODE_CONFIG:-$HOME/.phone-code-config}"
+    # shellcheck source=/dev/null
     [ -f "$CONFIG_FILE" ] && source "$CONFIG_FILE"
     API_URL="${PHONE_CODE_API_URL:?PHONE_CODE_API_URL not set}"
     API_KEY="${PHONE_CODE_API_KEY:?PHONE_CODE_API_KEY not set}"
 
     TASK_ID="$2"
     if [ -z "$TASK_ID" ]; then
-        TASK_ID=$(cat $PHONE_CODE_DIR/task 2>/dev/null || echo '')
+        TASK_ID=$(cat "$PHONE_CODE_DIR"/task 2>/dev/null || echo '')
     fi
     if [ -z "$TASK_ID" ]; then
         echo "Usage: $0 --stop <task-arn>"
@@ -50,7 +51,7 @@ if [ "$1" = "--stop" ]; then
     fi
     ENCODED=$(echo "$TASK_ID" | sed 's/:/%3A/g;s/\//%2F/g')
 
-    PROJECT_NAME=$(cat $PHONE_CODE_DIR/project 2>/dev/null || echo '')
+    PROJECT_NAME=$(cat "$PHONE_CODE_DIR"/project 2>/dev/null || echo '')
     KEY=$PHONE_CODE_DIR/key
 
     # (1) Save/push in-progress work before teardown: trigger the container
@@ -80,17 +81,17 @@ if [ "$1" = "--stop" ]; then
     echo ""
 
     # (3) Remove local state.
-    rm -f $PHONE_CODE_DIR/task $PHONE_CODE_DIR/key $PHONE_CODE_DIR/key.pub $PHONE_CODE_DIR/project $PHONE_CODE_DIR/host $PHONE_CODE_DIR/branch $PHONE_CODE_DIR/last-activity
+    rm -f "$PHONE_CODE_DIR"/task "$PHONE_CODE_DIR"/key "$PHONE_CODE_DIR"/key.pub "$PHONE_CODE_DIR"/project "$PHONE_CODE_DIR"/host "$PHONE_CODE_DIR"/branch "$PHONE_CODE_DIR"/last-activity
     echo "Session stopped."
     exit 0
 fi
 
 if [ "$1" = "--status" ]; then
-    TASK_ID=$(cat $PHONE_CODE_DIR/task 2>/dev/null || echo '')
-    PROJECT_NAME=$(cat $PHONE_CODE_DIR/project 2>/dev/null || echo '')
-    HOST=$(cat $PHONE_CODE_DIR/host 2>/dev/null || echo '')
-    BRANCH=$(cat $PHONE_CODE_DIR/branch 2>/dev/null || echo '')
-    LAST_ACTIVITY=$(cat $PHONE_CODE_DIR/last-activity 2>/dev/null || echo '')
+    TASK_ID=$(cat "$PHONE_CODE_DIR"/task 2>/dev/null || echo '')
+    PROJECT_NAME=$(cat "$PHONE_CODE_DIR"/project 2>/dev/null || echo '')
+    HOST=$(cat "$PHONE_CODE_DIR"/host 2>/dev/null || echo '')
+    BRANCH=$(cat "$PHONE_CODE_DIR"/branch 2>/dev/null || echo '')
+    LAST_ACTIVITY=$(cat "$PHONE_CODE_DIR"/last-activity 2>/dev/null || echo '')
 
     if [ -z "$TASK_ID" ]; then
         echo "Session: down (no active session)"
@@ -116,6 +117,7 @@ echo "=========="
 # Load config
 CONFIG_FILE="${PHONE_CODE_CONFIG:-$HOME/.phone-code-config}"
 if [ -f "$CONFIG_FILE" ]; then
+    # shellcheck source=/dev/null
     source "$CONFIG_FILE"
 fi
 
@@ -146,7 +148,7 @@ tcp_ready() {
 
 # ── Check for existing session to reconnect ──────────────────
 
-SAVED_TASK=$(cat $PHONE_CODE_DIR/task 2>/dev/null || echo '')
+SAVED_TASK=$(cat "$PHONE_CODE_DIR"/task 2>/dev/null || echo '')
 SAVED_KEY=$PHONE_CODE_DIR/key
 RECONNECT=0
 
@@ -164,10 +166,10 @@ if [ -n "$SAVED_TASK" ] && [ -f "$SAVED_KEY" ]; then
         echo "Existing session found: $SAVED_TASK"
         echo "Reconnecting to $HOST..."
         RECONNECT=1
-        echo "$HOST" > $PHONE_CODE_DIR/host
-        date '+%Y-%m-%d %H:%M:%S' > $PHONE_CODE_DIR/last-activity
+        echo "$HOST" > "$PHONE_CODE_DIR"/host
+        date '+%Y-%m-%d %H:%M:%S' > "$PHONE_CODE_DIR"/last-activity
     else
-        rm -f $PHONE_CODE_DIR/task $PHONE_CODE_DIR/key $PHONE_CODE_DIR/key.pub $PHONE_CODE_DIR/project $PHONE_CODE_DIR/host $PHONE_CODE_DIR/branch $PHONE_CODE_DIR/last-activity
+        rm -f "$PHONE_CODE_DIR"/task "$PHONE_CODE_DIR"/key "$PHONE_CODE_DIR"/key.pub "$PHONE_CODE_DIR"/project "$PHONE_CODE_DIR"/host "$PHONE_CODE_DIR"/branch "$PHONE_CODE_DIR"/last-activity
     fi
 fi
 
@@ -175,9 +177,9 @@ fi
 
 if [ "$RECONNECT" -eq 0 ]; then
     echo "Generating SSH key..."
-    rm -f $SAVED_KEY $SAVED_KEY.pub
-    ssh-keygen -t ed25519 -f $SAVED_KEY -N "" -C "phone-code-session" -q
-    PUBKEY=$(cat $SAVED_KEY.pub)
+    rm -f "$SAVED_KEY" "$SAVED_KEY".pub
+    ssh-keygen -t ed25519 -f "$SAVED_KEY" -N "" -C "phone-code-session" -q
+    PUBKEY=$(cat "$SAVED_KEY".pub)
     echo "Key generated."
 
     echo "Requesting session..."
@@ -218,8 +220,8 @@ if [ "$RECONNECT" -eq 0 ]; then
         exit 1
     fi
 
-    echo "$TASK_ARN" > $PHONE_CODE_DIR/task
-    echo "$PROJECT" > $PHONE_CODE_DIR/project
+    echo "$TASK_ARN" > "$PHONE_CODE_DIR"/task
+    echo "$PROJECT" > "$PHONE_CODE_DIR"/project
 
     echo "Waiting for container to start..."
     ENCODED_ARN=$(urlencode "$TASK_ARN")
@@ -246,8 +248,8 @@ if [ "$RECONNECT" -eq 0 ]; then
         exit 1
     fi
 
-    echo "$HOST" > $PHONE_CODE_DIR/host
-    date '+%Y-%m-%d %H:%M:%S' > $PHONE_CODE_DIR/last-activity
+    echo "$HOST" > "$PHONE_CODE_DIR"/host
+    date '+%Y-%m-%d %H:%M:%S' > "$PHONE_CODE_DIR"/last-activity
 
     echo "Waiting for SSH on $HOST:2222..."
     SSH_READY=0
@@ -307,7 +309,7 @@ open_browser() {
 open_browser "$HOST" "$SAVED_KEY" &
 
 # SSH into the container
-ssh -t -i $SAVED_KEY -p 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=10 -o IdentitiesOnly=yes -o PasswordAuthentication=no phonecoder@"$HOST" || true
+ssh -t -i "$SAVED_KEY" -p 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=10 -o IdentitiesOnly=yes -o PasswordAuthentication=no phonecoder@"$HOST" || true
 
 # Session kept alive — do NOT call DELETE (task ends only via --stop)
 echo ""

@@ -34,15 +34,19 @@ if [ -d "$PROJECT/.git" ]; then
 else
     echo "Cloning repo..."
     if [ -n "$GITHUB_TOKEN" ]; then
-        git clone "https://${GITHUB_TOKEN}@github.com/${GITHUB_USER}/${PROJECT}.git" 2>&1 && REPO_OK=1 || {
+        if git clone "https://${GITHUB_TOKEN}@github.com/${GITHUB_USER}/${PROJECT}.git" 2>&1; then
+            REPO_OK=1
+        else
             echo "  Clone failed. Check that the repo exists and your token has access."
             echo "  You can clone manually after connecting via SSH."
-        }
+        fi
     else
-        git clone "$REPO_URL" 2>&1 && REPO_OK=1 || {
+        if git clone "$REPO_URL" 2>&1; then
+            REPO_OK=1
+        else
             echo "  Clone failed. Set GITHUB_TOKEN in your config or check repo name."
             echo "  You can clone manually after connecting via SSH."
-        }
+        fi
     fi
 fi
 
@@ -50,7 +54,6 @@ fi
 if [ "$REPO_OK" -eq 1 ]; then
     cd "/workspace/$PROJECT"
     chown -R phonecoder:phonecoder /workspace/"$PROJECT"
-    HAS_REPO=1
 
     # Create session branch
     git checkout -b "$BRANCH_NAME" 2>/dev/null || git checkout "$BRANCH_NAME" 2>/dev/null || true
