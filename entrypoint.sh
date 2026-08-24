@@ -116,8 +116,9 @@ EOFCFG
     su - phonecoder -c "cd /workspace/$PROJECT && DEEPSEEK_API_KEY='$DEEPSEEK_API_KEY' OPENCODE_URL='http://127.0.0.1:9379' OPENCODE_SERVER_PASSWORD='$WEB_PASSWORD' PORT=9378 /usr/local/bin/node /usr/local/bin/phone-code-proxy.js &" &
     echo "  proxy starting on port 9378 (password: $WEB_PASSWORD)"
 
-    # Start opencode TUI in a named tmux session so SSH disconnects never kill it
-    su - phonecoder -c "tmux new-session -d -s opencode -c /workspace/$PROJECT 'opencode'" 2>/dev/null \
+    # Start opencode TUI in a named tmux session so SSH disconnects never kill it.
+    # TERM must be set: ECS containers have no TERM, and tmux refuses to start without one.
+    su - phonecoder -c "TERM=xterm-256color tmux new-session -d -s opencode -c /workspace/$PROJECT 'opencode'" 2>/dev/null \
         || echo "  (tmux opencode session failed to start; login will create one)"
 
     # Launch watchdog in background (auto-push every 5 min; runs forever, never exits)
