@@ -1,6 +1,6 @@
 # Phone Code
 
-Code from your phone using a terminal and opencode on ephemeral AWS Fargate containers.
+Code from your phone using a terminal and opencode on long-running AWS Fargate containers.
 
 ## Quick Start
 
@@ -17,7 +17,7 @@ That's it. SSH key generated automatically, container provisioned, repo cloned, 
 
 ## Overview
 
-Phone Code spins up a secure, ephemeral Fargate container with a pre-built Docker image containing git, opencode, and all necessary tools. Your phone only needs `ssh`, `ssh-keygen`, and `curl` — no AWS credentials, no heavy tooling.
+Phone Code spins up a secure, long-running Fargate container with a pre-built Docker image containing git, opencode, and all necessary tools. Your phone only needs `ssh`, `ssh-keygen`, and `curl` — no AWS credentials, no heavy tooling.
 
 ```
 phone terminal (curl + ssh only)
@@ -26,7 +26,7 @@ phone terminal (curl + ssh only)
   ├── 2. Request session via API (Lambda)
   │       └── Lambda provisions Fargate task with pubkey injected
   ├── 3. SSH into container → opencode auto-launches
-  └── 4. On disconnect: container stays alive 15 min, auto-saves, then shuts down
+  └── 4. On disconnect: container stays alive, auto-saves, and keeps running until --stop
 ```
 
 ### What the container provides
@@ -36,7 +36,8 @@ phone terminal (curl + ssh only)
 - shellcheck, jq, and standard GNU tools
 
 ### Safety
-- Ephemeral container — saves every 5 min, auto-stops after 15 min idle
+- Always-on container — auto-push every 5 min; no idle timeout
+- Task ends only when you run --stop
 - SSH key-only auth, generated fresh each session
 - OpenCode API key in AWS Secrets Manager (never on phone)
 - GitHub token scoped to repo push only
@@ -93,7 +94,7 @@ The script:
 2. Sends pubkey + project name to the session broker API
 3. Waits for container ready
 4. Opens SSH connection — you land in opencode
-5. On disconnect: session stays alive 15 min for reconnection, then auto-saves and stops
+5. On disconnect: session stays alive, auto-saves, and keeps running until --stop
 
 ## Development Workflow
 

@@ -77,6 +77,23 @@ resource "aws_ecs_cluster" "app" {
   name = var.project_name
 }
 
+resource "aws_ecs_cluster_capacity_providers" "app" {
+  cluster_name       = aws_ecs_cluster.app.name
+  capacity_providers = ["FARGATE", "FARGATE_SPOT"]
+
+  default_capacity_provider_strategy {
+    capacity_provider = "FARGATE_SPOT"
+    base              = 1
+    weight            = 1
+  }
+
+  default_capacity_provider_strategy {
+    capacity_provider = "FARGATE"
+    base              = 0
+    weight            = 1
+  }
+}
+
 # ── IAM ──────────────────────────────────────────────────────
 
 resource "aws_iam_role" "task_execution" {
@@ -198,7 +215,7 @@ resource "aws_ecs_task_definition" "session" {
       containerPort = 2222
       hostPort      = 2222
       protocol      = "tcp"
-    },{
+    }, {
       containerPort = 9378
       hostPort      = 9378
       protocol      = "tcp"
@@ -260,8 +277,8 @@ resource "aws_iam_role_policy" "lambda" {
         ]
       },
       {
-        Effect = "Allow"
-        Action = ["ecs:RunTask"]
+        Effect   = "Allow"
+        Action   = ["ecs:RunTask"]
         Resource = [aws_ecs_cluster.app.arn]
       },
       {
@@ -272,7 +289,7 @@ resource "aws_iam_role_policy" "lambda" {
         ]
         Resource = [
           "${aws_ecs_cluster.app.arn}/*",
-            "arn:aws:ecs:${var.aws_region}:${local.aws_account_id}:task/${aws_ecs_cluster.app.name}/*",
+          "arn:aws:ecs:${var.aws_region}:${local.aws_account_id}:task/${aws_ecs_cluster.app.name}/*",
         ]
       },
       {

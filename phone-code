@@ -16,6 +16,7 @@ done
 usage() {
     echo "Usage: $0 <project-name>     Start or reconnect to a session"
     echo "       $0 --stop [task-arn]   Stop current session"
+    echo "       $0 --status            Show current session state"
     echo "       $0 --help              Show this message"
     echo ""
     echo "Example: $0 my-awesome-project"
@@ -48,10 +49,60 @@ if [ "$1" = "--stop" ]; then
         exit 1
     fi
     ENCODED=$(echo "$TASK_ID" | sed 's/:/%3A/g;s/\//%2F/g')
+
+    PROJECT_NAME=$(cat $PHONE_CODE_DIR/project 2>/dev/null || echo '')
+    KEY=$PHONE_CODE_DIR/key
+
+    # (1) Save/push in-progress work before teardown: trigger the container
+    #     watchdog's save_and_push function once via SSH.
+    HOST=""
+    if [ -f "$KEY" ]; then
+        set +e
+        INFO=$(curl -s "$API_URL/sessions?taskId=$ENCODED" -H "X-API-Key: $API_KEY" 2>/dev/null || echo '{}')
+        set -e
+        HOST=$(echo "$INFO" | grep -o '"host"[[:space:]]*:[[:space:]]*"[^"]*"' | head -1 | sed 's/.*: *"//;s/"$//')
+    fi
+    if [ -n "$HOST" ] && [ "$HOST" != "pending" ] && [ "$HOST" != "resolving" ] && [ -n "$PROJECT_NAME" ]; then
+        echo "Saving and pushing work on $HOST..."
+        ssh -i "$KEY" -p 2222 \
+            -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+            -o ConnectTimeout=10 -o IdentitiesOnly=yes -o PasswordAuthentication=no \
+            phonecoder@"$HOST" \
+            "cd /workspace/$PROJECT_NAME && /home/phonecoder/watchdog.sh save_and_push" \
+            || echo "  (save/push skipped — task unreachable)"
+    else
+        echo "  (skip save/push: task not reachable or no local key)"
+    fi
+
+    # (2) Stop the task via the broker.
     echo "Stopping session: $TASK_ID"
     curl -s -X DELETE "$API_URL/sessions?taskId=$ENCODED" -H "X-API-Key: $API_KEY"
-    rm -f $PHONE_CODE_DIR/task $PHONE_CODE_DIR/key $PHONE_CODE_DIR/key.pub $PHONE_CODE_DIR/project
+    echo ""
+
+    # (3) Remove local state.
+    rm -f $PHONE_CODE_DIR/task $PHONE_CODE_DIR/key $PHONE_CODE_DIR/key.pub $PHONE_CODE_DIR/project $PHONE_CODE_DIR/host $PHONE_CODE_DIR/branch $PHONE_CODE_DIR/last-activity
     echo "Session stopped."
+    exit 0
+fi
+
+if [ "$1" = "--status" ]; then
+    TASK_ID=$(cat $PHONE_CODE_DIR/task 2>/dev/null || echo '')
+    PROJECT_NAME=$(cat $PHONE_CODE_DIR/project 2>/dev/null || echo '')
+    HOST=$(cat $PHONE_CODE_DIR/host 2>/dev/null || echo '')
+    BRANCH=$(cat $PHONE_CODE_DIR/branch 2>/dev/null || echo '')
+    LAST_ACTIVITY=$(cat $PHONE_CODE_DIR/last-activity 2>/dev/null || echo '')
+
+    if [ -z "$TASK_ID" ]; then
+        echo "Session: down (no active session)"
+        exit 0
+    fi
+
+    echo "Session: up"
+    [ -n "$PROJECT_NAME" ] && echo "Project: $PROJECT_NAME"
+    echo "Task:    $TASK_ID"
+    if [ -n "$HOST" ]; then echo "Host:    $HOST"; else echo "Host:    unknown"; fi
+    if [ -n "$BRANCH" ]; then echo "Branch:  $BRANCH"; else echo "Branch:  unknown (session branch in container)"; fi
+    if [ -n "$LAST_ACTIVITY" ]; then echo "Last activity: $LAST_ACTIVITY"; else echo "Last activity: unknown"; fi
     exit 0
 fi
 
@@ -113,8 +164,10 @@ if [ -n "$SAVED_TASK" ] && [ -f "$SAVED_KEY" ]; then
         echo "Existing session found: $SAVED_TASK"
         echo "Reconnecting to $HOST..."
         RECONNECT=1
+        echo "$HOST" > $PHONE_CODE_DIR/host
+        date '+%Y-%m-%d %H:%M:%S' > $PHONE_CODE_DIR/last-activity
     else
-        rm -f $PHONE_CODE_DIR/task $PHONE_CODE_DIR/key $PHONE_CODE_DIR/key.pub $PHONE_CODE_DIR/project
+        rm -f $PHONE_CODE_DIR/task $PHONE_CODE_DIR/key $PHONE_CODE_DIR/key.pub $PHONE_CODE_DIR/project $PHONE_CODE_DIR/host $PHONE_CODE_DIR/branch $PHONE_CODE_DIR/last-activity
     fi
 fi
 
@@ -193,6 +246,9 @@ if [ "$RECONNECT" -eq 0 ]; then
         exit 1
     fi
 
+    echo "$HOST" > $PHONE_CODE_DIR/host
+    date '+%Y-%m-%d %H:%M:%S' > $PHONE_CODE_DIR/last-activity
+
     echo "Waiting for SSH on $HOST:2222..."
     SSH_READY=0
     for i in $(seq 1 25); do
@@ -215,13 +271,13 @@ if [ "$RECONNECT" -eq 0 ]; then
     echo "  >>> Username: opencode"
     echo "  >>> Password: shown in terminal banner below"
     echo ""
-    echo "Sessions stays alive 15 min after disconnect. Reconnect: $0 $PROJECT"
+    echo "Session stays active until you run --stop. Reconnect: $0 $PROJECT"
     echo ""
 else
     echo ""
     echo "  >>> Web interface: http://$HOST:9378 <<<"
     echo ""
-    echo "Session stays alive 15 min after disconnect. Reconnect: $0 $PROJECT"
+    echo "Session stays active until you run --stop. Reconnect: $0 $PROJECT"
     echo ""
 fi
 
@@ -253,8 +309,8 @@ open_browser "$HOST" "$SAVED_KEY" &
 # SSH into the container
 ssh -t -i $SAVED_KEY -p 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=10 -o IdentitiesOnly=yes -o PasswordAuthentication=no phonecoder@"$HOST" || true
 
-# Session kept alive — do NOT call DELETE
+# Session kept alive — do NOT call DELETE (task ends only via --stop)
 echo ""
-echo "Session still running (auto-stop after 15 min idle)."
+echo "Session still running (always-on; ends only via --stop)."
 echo "Reconnect: $0 $PROJECT"
 echo "Force stop: $0 --stop"

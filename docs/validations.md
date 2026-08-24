@@ -7,6 +7,13 @@ Each validation is a concrete check: do the thing, observe the result. A pass me
 - `semi` — partially automated; needs a live session, wall-clock time, or a real phone
 - `manual` — human check by nature
 
+**Framework mapping:** checks tagged `automated` below are enforced by the executable
+suite at `epics/phone-code/validations.js` in the office2 repo (run:
+`node epics/phone-code/validations.js`, loop: `node src/execute-prime-directive.js
+--epic=phone-code`). Checks tagged `semi`/`manual` are human acceptance — the
+framework asserts the code paths that make them possible, but only a live phone
+proves them. Framework check IDs are listed per item.
+
 ## Setup friction (Goal 5)
 
 1. **Fresh-device onboarding < 10 min** *(semi)* — factory-reset phone: install Termux + ssh + curl, copy one config file, run one command → inside opencode. The script-driven portion (config → keygen → API → SSH-ready) is machine-tested by `./test-onboarding.sh`; the Termux package install is a one-line manual step.

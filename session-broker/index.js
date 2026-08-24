@@ -68,7 +68,6 @@ async function runTask(pubkey, project, githubUser, githubToken) {
     const cmd = new RunTaskCommand({
         cluster: CLUSTER,
         taskDefinition: TASK_DEFINITION,
-        launchType: 'FARGATE',
         overrides,
         networkConfiguration: Object.keys(networkConfig).length
             ? { awsvpcConfiguration: networkConfig }

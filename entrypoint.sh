@@ -113,12 +113,14 @@ EOFCFG
     su - phonecoder -c "cd /workspace/$PROJECT && DEEPSEEK_API_KEY='$DEEPSEEK_API_KEY' OPENCODE_URL='http://127.0.0.1:9379' OPENCODE_SERVER_PASSWORD='$WEB_PASSWORD' PORT=9378 /usr/local/bin/node /usr/local/bin/phone-code-proxy.js &" &
     echo "  proxy starting on port 9378 (password: $WEB_PASSWORD)"
 
-    # Launch watchdog in background (save every 5 min, auto-stop after 15 min idle)
+    # Start opencode TUI in a named tmux session so SSH disconnects never kill it
+    su - phonecoder -c "tmux new-session -d -s opencode -c /workspace/$PROJECT 'opencode'" 2>/dev/null \
+        || echo "  (tmux opencode session failed to start; login will create one)"
+
+    # Launch watchdog in background (auto-push every 5 min; runs forever, never exits)
     cat > /home/phonecoder/watchdog.sh << 'WATCHDOG'
 #!/bin/bash
 PROJECT_DIR="$1"
-IDLE_MAX=180   # 15 minutes in 5-second ticks
-IDLE=0
 
 save_and_push() {
     if git rev-parse --git-dir > /dev/null 2>&1; then
@@ -133,25 +135,14 @@ save_and_push() {
     fi
 }
 
-# Count non-LISTEN TCP connections on port 2222 (port 08AE in hex)
-active_connections() {
-    awk '$2 ~ /:08AE$/ && $4 != "0A" {n++} END {print n+0}' /proc/net/tcp
-}
+# One-shot: run save+push once and exit (used by phone-code --stop)
+if [ "${1:-}" = "--save" ] || [ "${1:-}" = "save_and_push" ]; then
+    save_and_push
+    exit 0
+fi
 
 while true; do
-    for i in $(seq 1 60); do    # 60 * 5s = 5 minutes
-        sleep 5
-        if [ "$(active_connections)" -gt 0 ]; then
-            IDLE=0
-        else
-            IDLE=$((IDLE + 1))
-            if [ $IDLE -ge $IDLE_MAX ]; then
-                echo "[watchdog] no connections for 15 min, saving and shutting down..."
-                save_and_push
-                exit 0
-            fi
-        fi
-    done
+    sleep 300
     save_and_push
 done
 WATCHDOG
@@ -171,7 +162,8 @@ Branch:  $BRANCH_NAME
 Repo:    /workspace/$PROJECT
 
 Password: ${WEB_PASSWORD}
-Auto-push every 5 min. Session auto-stops after 15 min idle.
+Auto-push every 5 min.
+Task stays active until you run --stop.
 MOTD
 else
     cat > /etc/motd << MOTD
@@ -206,6 +198,9 @@ if [ -n "$PROJECT" ] && [ -d "/workspace/$PROJECT" ]; then
         echo "  OpenCode Web: http://opencode:$PASSWORD@$PUBLIC_IP:9378"
         echo ""
     fi
+    if command -v tmux >/dev/null 2>&1; then
+        tmux attach-session -t opencode -d 2>/dev/null || tmux new-session -s opencode -c "/workspace/$PROJECT"
+    fi
 else
     cd /workspace
     echo ""
@@ -225,7 +220,7 @@ chown phonecoder:phonecoder /home/phonecoder/.bashrc /home/phonecoder/.bash_prof
 
 echo "Container ready. Waiting for SSH connections..."
 
-# Keep container alive until watchdog exits (idle timeout) or forever if no repo
+# Keep container alive (watchdog runs forever; task ends only via broker StopTask)
 if [ -n "${WATCHDOG_PID:-}" ]; then
     wait "$WATCHDOG_PID" 2>/dev/null
 else

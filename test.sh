@@ -77,6 +77,15 @@ else
     fail "Usage message displayed" "no Usage: in output"
 fi
 
+# ── Status command (offline, no config) ──────────────────────
+
+STATUS_TMP=$(mktemp -d)
+STATUS_OUT=$(HOME="$STATUS_TMP" PHONE_CODE_CONFIG=/nonexistent ./phone-code --status 2>&1)
+STATUS_RC=$?
+rm -rf "$STATUS_TMP"
+[ "$STATUS_RC" -eq 0 ] && pass "--status exits 0 (offline, no config)" || fail "--status exits 0 (offline, no config)" "exit $STATUS_RC"
+echo "$STATUS_OUT" | grep -qiE 'session|no active|host|status' && pass "--status prints session state" || fail "--status prints session state" "$STATUS_OUT"
+
 # ── Onboarding suite (Validation #1: fresh device < 10 min) ──
 
 if [ -x "./test-onboarding.sh" ]; then

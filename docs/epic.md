@@ -28,10 +28,29 @@ Code from your phone with the same experience as running opencode locally — ex
 - Ephemeral by design: 15-min idle auto-stop, 5-min auto-push, timestamped branches
 - The gap: sessions are short-lived, terminal dies on disconnect, setup friction high
 
-## Open Design Question
+## Design Decision (recorded 2026-08-24)
 
-The current Fargate model is ephemeral. Persistence likely needs a different compute/attach mechanism (e.g., tmux-style session persistence, different instance type, or different AWS service). This gets resolved in design docs, not in this epic.
+**Approach A — Always-on Fargate + tmux.** The open persistence question is closed:
+
+- The Fargate task lives for days or until the user runs `--stop`. The 15-minute idle auto-stop is removed; the watchdog keeps saving but never kills the task.
+- The opencode TUI runs inside a tmux session. Reconnect = `tmux attach`; a second device attaches with `tmux attach -d`.
+- `opencode serve` + web proxy keep running in the background regardless of SSH connections — the agent keeps working while the phone is disconnected.
+- Workspace safety = existing 5-minute git auto-push to the session branch.
+- Cost control = Fargate SPOT capacity provider + task size ≤ 0.5 vCPU / 1 GB (~$5–15/mo).
+- `--stop` performs a final save/push, then DELETE via the broker, then cleans local state.
+
+The office2 framework drives implementation of this decision via
+`epics/phone-code/` (epic.json + validations.js + context.md in the office2 repo).
+Run it with `node src/execute-prime-directive.js --epic=phone-code`.
 
 ## Validation
 
-Success is defined by `docs/validations.md` — 19 concrete checks. If a validation doesn't pass, the epic goal it belongs to isn't done.
+Success is defined by two layers:
+
+1. **Executable suite** — `epics/phone-code/validations.js` in the office2 repo: 19
+   deterministic checks (static + local test runs) that the orchestration loop
+   drives. Run standalone: `node epics/phone-code/validations.js`.
+2. **Human acceptance** — `docs/validations.md` in this repo: the live-phone checks
+   (airplane mode, 8-hour idle, real dictation) that a machine can't perform.
+
+If a validation doesn't pass, the epic goal it belongs to isn't done.
